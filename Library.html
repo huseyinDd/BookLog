@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ——— kök değişkenler ——— */
+    :root {
+      --ink: #182720;
+      --ink-2: #20342a;
+      --paper: #ece5d3;
+      --paper-2: #e2d9c3;
+      --paper-line: rgba(24, 39, 32, 0.14);
+      --gold: #c98a35;
+      --gold-dark: #8f5f1f;
+      --teal: #3e7c74;
+      --teal-dark: #26504a;
+      --rust: #a6482e;
+      --cream: #f4efe1;
+      --ink-text: #f4f0e4;
+      --ink-text-dim: rgba(244, 240, 228, 0.62);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ink);
+      color: var(--ink-text);
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px 20px 12px;
+    }
+    header.top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      margin-bottom: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+      font-size: 32px;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 0 0 2px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .stats {
+      display: flex;
+      gap: 14px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: var(--ink-text-dim);
+      text-align: right;
+    }
+    .stats b {
+      color: var(--ink-text);
+      font-size: 18px;
+      display: block;
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+    }
+    .reset-btn {
+      background: transparent;
+      color: var(--ink-text-dim);
+      border: 1px solid rgba(244,240,228,0.2);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .reset-btn:hover { background: var(--rust); border-color: var(--rust); color: #fff; }
+    .reset-btn:active { transform: scale(0.96); }
+
+    .lang-select {
+      background: transparent;
+      color: var(--ink-text);
+      border: 1px solid rgba(244,240,228,0.25);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      outline: none;
+    }
+    .lang-select option {
+      background: var(--ink-2);
+      color: var(--ink-text);
+    }
+
+    /* ——— raf ——— */
+    .shelf-outer {
+      background: var(--ink-2);
+      border-radius: 12px;
+      padding: 12px 18px 0;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+      border: 1px solid rgba(244,240,228,0.08);
+    }
+    .shelf-empty {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      color: var(--ink-text-dim);
+      padding: 18px 4px 30px;
+      font-size: 14px;
+    }
+    .shelf {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      min-height: 110px;
+      padding: 12px 2px 0;
+      overflow-x: auto;
+      cursor: grab;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .shelf::-webkit-scrollbar { display: none; }
+    .shelf.dragging { cursor: grabbing; user-select: none; }
+    .spine {
+      flex: 0 0 auto;
+      width: 26px;
+      border-radius: 3px 3px 0 0;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 6px;
+      position: relative;
+      transition: transform 0.15s ease;
+      border: 1px solid rgba(0,0,0,0.18);
+    }
+    .spine:hover { transform: translateY(-4px); }
+    .spine.status-toread { background: transparent !important; border: 1.5px dashed rgba(244,240,228,0.35); }
+    .spine.status-reading::after {
+      content: '';
+      position: absolute;
+      top: -8px; right: 3px;
+      width: 8px; height: 14px;
+      background: var(--gold);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+    }
+    .spine-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: 'Fraunces', serif;
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(244,240,228,0.92);
+      white-space: nowrap;
+      max-height: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .spine.status-toread .spine-label { color: rgba(244,240,228,0.55); }
+    .shelf-ledge {
+      height: 10px;
+      margin: 0 -18px;
+      background: linear-gradient(180deg, var(--gold-dark), #6d451a);
+      border-radius: 0 0 10px 10px;
+    }
+
+    /* ——— grid ——— */
+    .grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+      min-height: 0;
+      align-items: stretch;
+    }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--paper);
+      color: #20241c;
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card h2 {
+      font-family: 'Fraunces', serif;
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 10px;
+      flex-shrink: 0;
+    }
+    label {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #5a5648;
+      margin: 6px 0 3px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    label:first-of-type { margin-top: 0; }
+    input, select, textarea {
+      width: 100%;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--paper-line);
+      background: var(--cream);
+      color: #20241c;
+    }
+    input[type="color"] { height: 34px; padding: 2px; }
+    textarea { resize: vertical; min-height: 40px; }
+    input:focus, select:focus, textarea:focus, button:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 1px;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row3 { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+
+    .star-input {
+      display: flex;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .star-input button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--paper-line);
+      padding: 0;
+      line-height: 1;
+    }
+    .star-input button.on { color: var(--gold); }
+
+    .submit-btn {
+      margin-top: 12px;
+      width: 100%;
+      background: var(--teal-dark);
+      color: var(--cream);
+      border: none;
+      padding: 8px;
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .submit-btn:hover { background: var(--teal); }
+    .cancel-btn {
+      margin-top: 6px;
+      background: transparent;
+      color: var(--rust);
+      border: 1px solid var(--rust);
+      padding: 6px;
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 12px;
+      cursor: pointer;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .cancel-btn:hover { background: var(--rust); color: var(--cream); }
+
+    /* ——— liste ——— */
+    .list-card { padding: 16px 18px; }
+    .list-head {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .list-head .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .list-head .sort-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .sort-row button {
+      background: var(--paper-2);
+      border: 1px solid transparent;
+      color: #3c3626;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    .sort-row button.active { background: var(--teal-dark); color: var(--cream); }
+    .sort-row button:hover { background: var(--gold); color: var(--ink); }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .tabs button {
+      background: var(--paper-2);
+      border: 1px solid transparent;
+      color: #3c3626;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      padding: 4px 10px;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+    .tabs button.active { background: var(--teal-dark); color: var(--cream); }
+
+    .search { max-width: 160px; font-size: 12px; padding: 4px 8px; }
+
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+    .tag-cloud span { font-size: 11px; color: #5a5648; margin-right: 2px; }
+    .tag-pill {
+      background: var(--paper-2);
+      border: 1px solid transparent;
+      color: #3c3626;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+    .tag-pill.active { background: var(--teal-dark); color: var(--cream); border-color: var(--teal-dark); }
+    .tag-pill:hover { background: var(--gold); color: var(--ink); }
+
+    .list-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+      min-height: 0;
+    }
+    .list-scroll::-webkit-scrollbar { width: 5px; }
+    .list-scroll::-webkit-scrollbar-track { background: var(--paper-2); border-radius: 6px; }
+    .list-scroll::-webkit-scrollbar-thumb { background: var(--teal-dark); border-radius: 6px; }
+
+    .series-header {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--teal-dark);
+      margin: 12px 0 4px;
+      padding: 4px 6px;
+      background: var(--paper-2);
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .series-header:hover { background: var(--gold); color: var(--ink); }
+    .series-header .toggle-icon { font-size: 14px; margin-left: 8px; }
+    .series-header .count { font-weight: 400; font-size: 12px; color: #5a5648; font-family: 'Inter', sans-serif; }
+
+    .book-entry {
+      border-top: 1px solid var(--paper-line);
+      padding: 4px 0;
+    }
+    .book-entry:first-of-type { border-top: none; }
+    .book-entry.series-child { 
+      border-top: none; 
+      padding-left: 20px;
+      display: block;
+    }
+    .book-entry.series-child.hidden { display: none; }
+
+    .book-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 4px;
+      cursor: pointer;
+      transition: background 0.1s;
+      flex-wrap: wrap;
+    }
+    .book-row:hover { background: rgba(0,0,0,0.03); }
+    .book-row.highlight { background: rgba(201,138,53,0.16); border-radius: 6px; }
+
+    .book-index {
+      flex: 0 0 22px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: #5a5648;
+      text-align: right;
+    }
+    .book-cover-thumb {
+      flex: 0 0 30px;
+      width: 30px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 3px;
+      background: var(--paper-2);
+      border: 1px solid var(--paper-line);
+    }
+    .book-info {
+      flex: 1 1 100px;
+      min-width: 50px;
+    }
+    .book-title {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .book-author {
+      font-size: 11px;
+      color: #5a5648;
+      margin-top: 1px;
+    }
+    .book-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .book-tags .tag {
+      background: var(--paper-2);
+      color: #3c3626;
+      font-size: 9px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      letter-spacing: 0.02em;
+    }
+    .book-badge { flex: 0 0 auto; }
+    .badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 16px;
+      white-space: nowrap;
+    }
+    .badge.toread { background: #d8d2bf; color: #4a4636; }
+    .badge.reading { background: var(--gold); color: #3c2708; }
+    .badge.finished { background: var(--teal-dark); color: var(--cream); }
+
+    .stars-mini {
+      flex: 0 0 auto;
+      color: var(--gold);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .pages-mini {
+      flex: 0 0 auto;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: #5a5648;
+      white-space: nowrap;
+    }
+    .row-actions {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .row-actions button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #5a5648;
+      font-size: 13px;
+      padding: 2px;
+    }
+    .row-actions button:hover { color: var(--rust); }
+    .row-actions .edit-btn:hover { color: var(--teal); }
+
+    .book-detail {
+      display: none;
+      padding: 6px 12px 10px 48px;
+      background: rgba(0,0,0,0.03);
+      border-radius: 0 0 6px 6px;
+      font-size: 12px;
+      color: #3c3626;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    .book-detail.open { display: flex; }
+    .book-detail .detail-cover {
+      flex: 0 0 60px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 3px;
+      border: 1px solid var(--paper-line);
+      background: var(--paper-2);
+    }
+    .book-detail .detail-info { flex: 1; min-width: 120px; }
+    .book-detail .detail-line {
+      margin: 2px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 8px;
+    }
+    .book-detail .detail-label { font-weight: 600; color: #5a5648; min-width: 50px; }
+    .book-detail .detail-value { color: #20241c; }
+    .book-detail .detail-tags .tag {
+      background: var(--paper-2);
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+    }
+
+    .empty-list {
+      text-align: center;
+      padding: 20px 10px;
+      color: #5a5648;
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-size: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 10px 12px; }
+      .grid { grid-template-columns: 1fr; }
+      .stats { gap: 10px; font-size: 11px; }
+      .stats b { font-size: 16px; }
+      .book-row { gap: 6px; }
+      .book-cover-thumb { flex: 0 0 24px; width: 24px; height: 32px; }
+      .book-index { flex: 0 0 18px; font-size: 10px; }
+      .stars-mini, .pages-mini { display: none; }
+      .book-detail { padding-left: 10px; flex-direction: column; }
+      .book-detail .detail-cover { align-self: center; }
+      .list-scroll { max-height: none; }
+      .header-right { gap: 8px; }
+      .lang-select { font-size: 12px; padding: 2px 6px; }
+      .reset-btn { font-size: 12px; padding: 4px 10px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <p class="tag" data-i18n="subtitle">Reading Log</p>
+      <h1 data-i18n="title">My Library</h1>
+    </div>
+    <div class="header-right">
+      <div class="stats" id="stats"></div>
+      <select class="lang-select" id="langSelect">
+        <option value="en">English</option>
+        <option value="tr">Türkçe</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="it">Italiano</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="ru">Русский</option>
+      </select>
+      <button class="reset-btn" id="resetBtn" data-i18n="resetBtn">🗑️ Reset</button>
+    </div>
+  </header>
+
+  <div class="shelf-outer">
+    <div id="shelfEmpty" class="shelf-empty" data-i18n="shelfEmpty" style="display:none;">Shelf is empty. Add your first book from the form on the left.</div>
+    <div class="shelf" id="shelf"></div>
+    <div class="shelf-ledge"></div>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h2 id="formTitle" data-i18n="formTitleAdd">Add Book</h2>
+      <form id="bookForm" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+        <label for="f-title" data-i18n="labelTitle">Title</label>
+        <input id="f-title" required data-i18n-placeholder="labelTitle" placeholder="Book title" />
+
+        <label for="f-author" data-i18n="labelAuthor">Author</label>
+        <input id="f-author" data-i18n-placeholder="labelAuthor" placeholder="Author name" />
+
+        <label for="f-cover" data-i18n="labelCover">Cover Image (URL)</label>
+        <input id="f-cover" data-i18n-placeholder="labelCover" placeholder="https://..." />
+
+        <label for="f-tags" data-i18n="labelTags">Tags (comma separated)</label>
+        <input id="f-tags" data-i18n-placeholder="labelTags" placeholder="sci-fi, novel, classic" />
+
+        <div class="row3">
+          <div>
+            <label for="f-series" data-i18n="labelSeries">Series Name</label>
+            <input id="f-series" data-i18n-placeholder="labelSeries" placeholder="e.g. The Lord of the Rings" />
+          </div>
+          <div>
+            <label for="f-series-order" data-i18n="labelSeriesOrder">Series Order</label>
+            <input id="f-series-order" type="number" min="1" data-i18n-placeholder="labelSeriesOrder" placeholder="1" />
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label for="f-pages" data-i18n="labelPages">Pages</label>
+            <input id="f-pages" type="number" min="1" data-i18n-placeholder="labelPages" placeholder="320" />
+          </div>
+          <div>
+            <label for="f-status" data-i18n="labelStatus">Status</label>
+            <select id="f-status">
+              <option value="toread" data-i18n="statusToread">To Read</option>
+              <option value="reading" data-i18n="statusReading">Reading</option>
+              <option value="finished" data-i18n="statusFinished">Finished</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="f-color" data-i18n="labelColor">Color (optional)</label>
+        <input type="color" id="f-color" value="#4a6a5a" />
+
+        <div id="ratingWrap" style="display:none;">
+          <label data-i18n="labelRating">Rating</label>
+          <div class="star-input" id="starInput">
+            <button type="button" data-v="1">★</button>
+            <button type="button" data-v="2">★</button>
+            <button type="button" data-v="3">★</button>
+            <button type="button" data-v="4">★</button>
+            <button type="button" data-v="5">★</button>
+          </div>
+        </div>
+
+        <label for="f-notes" data-i18n="labelNotes">Notes</label>
+        <textarea id="f-notes" data-i18n-placeholder="labelNotes" placeholder="Anything you want to remember…"></textarea>
+
+        <button type="submit" class="submit-btn" id="submitBtn" data-i18n="submitAdd">Add to Shelf</button>
+        <button type="button" class="cancel-btn" id="cancelBtn" style="display:none;" data-i18n="cancel">Cancel</button>
+      </form>
+    </div>
+
+    <div class="card list-card">
+      <div class="list-head">
+        <div class="top-row">
+          <div class="tabs" id="tabs">
+            <button data-f="all" class="active" data-i18n="filterAll">All</button>
+            <button data-f="toread" data-i18n="filterToread">To Read</button>
+            <button data-f="reading" data-i18n="filterReading">Reading</button>
+            <button data-f="finished" data-i18n="filterFinished">Finished</button>
+          </div>
+          <input class="search" id="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search…" />
+        </div>
+        <div class="sort-row">
+          <span style="font-size:11px; color:#5a5648;" data-i18n="sortLabel">Sort by:</span>
+          <button data-sort="az" class="active" data-i18n="sortAZ">A-Z</button>
+          <button data-sort="za" data-i18n="sortZA">Z-A</button>
+          <button data-sort="new" data-i18n="sortNew">Newest</button>
+          <button data-sort="old" data-i18n="sortOld">Oldest</button>
+          <button data-sort="series" data-i18n="sortSeries">Series order</button>
+        </div>
+        <div class="tag-cloud" id="tagCloud">
+          <span data-i18n="tagCloudLabel">Tags:</span>
+        </div>
+      </div>
+      <div class="list-scroll" id="listScroll">
+        <div id="list"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* ============================================================
+     ÇEVİRİ OBJESİ
+     ============================================================ */
+  const LANG = {
+    tr: {
+      title: 'Kitaplığım',
+      subtitle: 'Okuma günlüğü',
+      formTitleAdd: 'Kitap ekle',
+      formTitleEdit: 'Kitabı düzenle',
+      submitAdd: 'Rafa ekle',
+      submitEdit: 'Güncelle',
+      cancel: 'İptal',
+      labelTitle: 'Başlık',
+      labelAuthor: 'Yazar',
+      labelCover: 'Kapak Resmi (URL)',
+      labelTags: 'Etiketler (virgülle ayır)',
+      labelSeries: 'Seri Adı',
+      labelSeriesOrder: 'Seri Sırası',
+      labelPages: 'Sayfa',
+      labelStatus: 'Durum',
+      labelColor: 'Renk (isteğe bağlı)',
+      labelRating: 'Puan',
+      labelNotes: 'Not',
+      shelfEmpty: 'Raf boş. Soldaki formdan ilk kitabını ekle.',
+      emptyList: 'Burada henüz kitap yok.',
+      filterAll: 'Tümü',
+      filterToread: 'Okunacak',
+      filterReading: 'Okunuyor',
+      filterFinished: 'Okundu',
+      sortLabel: 'Sırala:',
+      sortAZ: 'A-Z',
+      sortZA: 'Z-A',
+      sortNew: 'Yeni',
+      sortOld: 'Eski',
+      sortSeries: 'Seri sırası',
+      tagCloudLabel: 'Etiketler:',
+      statsTotal: 'toplam',
+      statsFinished: 'okundu',
+      statsReading: 'okunuyor',
+      statsPages: 'sf',
+      detailSeries: 'Seri:',
+      detailFinishDate: 'Bitirme:',
+      detailNotes: 'Not:',
+      detailRating: 'Puan:',
+      detailTags: 'Etiketler:',
+      seriesCount: 'kitap',
+      resetBtn: '🗑️ Sıfırla',
+      resetConfirm: '⚠️ Tüm kitaplar kalıcı olarak silinecek.\nEmin misiniz?',
+      statusToread: 'Okunacak',
+      statusReading: 'Okunuyor',
+      statusFinished: 'Okundu',
+      searchPlaceholder: 'Ara…',
+    },
+    en: {
+      title: 'My Library',
+      subtitle: 'Reading Log',
+      formTitleAdd: 'Add Book',
+      formTitleEdit: 'Edit Book',
+      submitAdd: 'Add to Shelf',
+      submitEdit: 'Update',
+      cancel: 'Cancel',
+      labelTitle: 'Title',
+      labelAuthor: 'Author',
+      labelCover: 'Cover Image (URL)',
+      labelTags: 'Tags (comma separated)',
+      labelSeries: 'Series Name',
+      labelSeriesOrder: 'Series Order',
+      labelPages: 'Pages',
+      labelStatus: 'Status',
+      labelColor: 'Color (optional)',
+      labelRating: 'Rating',
+      labelNotes: 'Notes',
+      shelfEmpty: 'Shelf is empty. Add your first book from the form on the left.',
+      emptyList: 'No books here yet.',
+      filterAll: 'All',
+      filterToread: 'To Read',
+      filterReading: 'Reading',
+      filterFinished: 'Finished',
+      sortLabel: 'Sort by:',
+      sortAZ: 'A-Z',
+      sortZA: 'Z-A',
+      sortNew: 'Newest',
+      sortOld: 'Oldest',
+      sortSeries: 'Series order',
+      tagCloudLabel: 'Tags:',
+      statsTotal: 'total',
+      statsFinished: 'read',
+      statsReading: 'reading',
+      statsPages: 'p',
+      detailSeries: 'Series:',
+      detailFinishDate: 'Finish Date:',
+      detailNotes: 'Notes:',
+      detailRating: 'Rating:',
+      detailTags: 'Tags:',
+      seriesCount: 'books',
+      resetBtn: '🗑️ Reset',
+      resetConfirm: '⚠️ All books will be permanently deleted.\nAre you sure?',
+      statusToread: 'To Read',
+      statusReading: 'Reading',
+      statusFinished: 'Finished',
+      searchPlaceholder: 'Search…',
+    },
+    zh: {
+      title: '我的图书馆',
+      subtitle: '阅读日志',
+      formTitleAdd: '添加书籍',
+      formTitleEdit: '编辑书籍',
+      submitAdd: '添加到书架',
+      submitEdit: '更新',
+      cancel: '取消',
+      labelTitle: '标题',
+      labelAuthor: '作者',
+      labelCover: '封面图片（URL）',
+      labelTags: '标签（逗号分隔）',
+      labelSeries: '系列名称',
+      labelSeriesOrder: '系列顺序',
+      labelPages: '页数',
+      labelStatus: '状态',
+      labelColor: '颜色（可选）',
+      labelRating: '评分',
+      labelNotes: '备注',
+      shelfEmpty: '书架是空的。从左侧的表单添加您的第一本书。',
+      emptyList: '这里还没有书。',
+      filterAll: '全部',
+      filterToread: '待读',
+      filterReading: '正在读',
+      filterFinished: '已读',
+      sortLabel: '排序方式：',
+      sortAZ: 'A-Z',
+      sortZA: 'Z-A',
+      sortNew: '最新',
+      sortOld: '最旧',
+      sortSeries: '系列顺序',
+      tagCloudLabel: '标签：',
+      statsTotal: '总计',
+      statsFinished: '已读',
+      statsReading: '正在读',
+      statsPages: '页',
+      detailSeries: '系列：',
+      detailFinishDate: '完成日期：',
+      detailNotes: '备注：',
+      detailRating: '评分：',
+      detailTags: '标签：',
+      seriesCount: '本书',
+      resetBtn: '🗑️ 重置',
+      resetConfirm: '⚠️ 所有书籍将被永久删除。\n您确定吗？',
+      statusToread: '待读',
+      statusReading: '正在读',
+      statusFinished: '已读',
+      searchPlaceholder: '搜索…',
+    },
+    ja: {
+      title: '私の図書館',
+      subtitle: '読書日誌',
+      formTitleAdd: '本を追加',
+      formTitleEdit: '本を編集',
+      submitAdd: '本棚に追加',
+      submitEdit: '更新',
+      cancel: 'キャンセル',
+      labelTitle: 'タイトル',
+      labelAuthor: '著者',
+      labelCover: 'カバー画像（URL）',
+      labelTags: 'タグ（カンマ区切り）',
+      labelSeries: 'シリーズ名',
+      labelSeriesOrder: 'シリーズ順',
+      labelPages: 'ページ',
+      labelStatus: 'ステータス',
+      labelColor: '色（オプション）',
+      labelRating: '評価',
+      labelNotes: 'メモ',
+      shelfEmpty: '本棚は空です。左のフォームから最初の本を追加してください。',
+      emptyList: 'まだ本がありません。',
+      filterAll: 'すべて',
+      filterToread: '読む予定',
+      filterReading: '読書中',
+      filterFinished: '読了',
+      sortLabel: '並べ替え：',
+      sortAZ: 'A-Z',
+      sortZA: 'Z-A',
+      sortNew: '新しい',
+      sortOld: '古い',
+      sortSeries: 'シリーズ順',
+      tagCloudLabel: 'タグ：',
+      statsTotal: '合計',
+      statsFinished: '読了',
+      statsReading: '読書中',
+      statsPages: 'ページ',
+      detailSeries: 'シリーズ：',
+      detailFinishDate: '完了日：',
+      detailNotes: 'メモ：',
+      detailRating: '評価：',
+      detailTags: 'タグ：',
+      seriesCount: '冊',
+      resetBtn: '🗑️ リセット',
+      resetConfirm: '⚠️ すべての本が完全に削除されます。\nよろしいですか？',
+      statusToread: '読む予定',
+      statusReading: '読書中',
+      statusFinished: '読了',
+      searchPlaceholder: '検索…',
+    },
+    it: {
+      title: 'La mia biblioteca',
+      subtitle: 'Diario di lettura',
+      formTitleAdd: 'Aggiungi libro',
+      formTitleEdit: 'Modifica libro',
+      submitAdd: 'Aggiungi allo scaffale',
+      submitEdit: 'Aggiorna',
+      cancel: 'Annulla',
+      labelTitle: 'Titolo',
+      labelAuthor: 'Autore',
+      labelCover: 'Immagine di copertina (URL)',
+      labelTags: 'Tag (separati da virgola)',
+      labelSeries: 'Nome della serie',
+      labelSeriesOrder: 'Ordine della serie',
+      labelPages: 'Pagine',
+      labelStatus: 'Stato',
+      labelColor: 'Colore (opzionale)',
+      labelRating: 'Valutazione',
+      labelNotes: 'Note',
+      shelfEmpty: 'Lo scaffale è vuoto. Aggiungi il tuo primo libro dal modulo a sinistra.',
+      emptyList: 'Nessun libro qui.',
+      filterAll: 'Tutti',
+      filterToread: 'Da leggere',
+      filterReading: 'In lettura',
+      filterFinished: 'Completato',
+      sortLabel: 'Ordina per:',
+      sortAZ: 'A-Z',
+      sortZA: 'Z-A',
+      sortNew: 'Nuovo',
+      sortOld: 'Vecchio',
+      sortSeries: 'Ordine serie',
+      tagCloudLabel: 'Tag:',
+      statsTotal: 'totale',
+      statsFinished: 'completati',
+      statsReading: 'in lettura',
+      statsPages: 'pag',
+      detailSeries: 'Serie:',
+      detailFinishDate: 'Data di fine:',
+      detailNotes: 'Note:',
+      detailRating: 'Valutazione:',
+      detailTags: 'Tag:',
+      seriesCount: 'libri',
+      resetBtn: '🗑️ Resetta',
+      resetConfirm: '⚠️ Tutti i libri verranno eliminati definitivamente.\nSei sicuro?',
+      statusToread: 'Da leggere',
+      statusReading: 'In lettura',
+      statusFinished: 'Completato',
+      searchPlaceholder: 'Cerca…',
+    },
+    de: {
+      title: 'Meine Bibliothek',
+      subtitle: 'Lesetagebuch',
+      formTitleAdd: 'Buch hinzufügen',
+      formTitleEdit: 'Buch bearbeiten',
+      submitAdd: 'Zum Regal hinzufügen',
+      submitEdit: 'Aktualisieren',
+      cancel: 'Abbrechen',
+      labelTitle: 'Titel',
+      labelAuthor: 'Autor',
+      labelCover: 'Cover-Bild (URL)',
+      labelTags: 'Tags (durch Kommas getrennt)',
+      labelSeries: 'Serienname',
+      labelSeriesOrder: 'Serienreihenfolge',
+      labelPages: 'Seiten',
+      labelStatus: 'Status',
+      labelColor: 'Farbe (optional)',
+      labelRating: 'Bewertung',
+      labelNotes: 'Notizen',
+      shelfEmpty: 'Das Regal ist leer. Füge dein erstes Buch über das Formular links hinzu.',
+      emptyList: 'Noch keine Bücher hier.',
+      filterAll: 'Alle',
+      filterToread: 'Zum Lesen',
+      filterReading: 'Lese',
+      filterFinished: 'Gelesen',
+      sortLabel: 'Sortieren nach:',
+      sortAZ: 'A-Z',
+      sortZA: 'Z-A',
+      sortNew: 'Neueste',
+      sortOld: 'Älteste',
+      sortSeries: 'Serienreihenfolge',
+      tagCloudLabel: 'Tags:',
+      statsTotal: 'gesamt',
+      statsFinished: 'gelesen',
+      statsReading: 'lese',
+      statsPages: 'S',
+      detailSeries: 'Serie:',
+      detailFinishDate: 'Abschlussdatum:',
+      detailNotes: 'Notizen:',
+      detailRating: 'Bewertung:',
+      detailTags: 'Tags:',
+      seriesCount: 'Bücher',
+      resetBtn: '🗑️ Zurücksetzen',
+      resetConfirm: '⚠️ Alle Bücher werden dauerhaft gelöscht.\nBist du sicher?',
+      statusToread: 'Zum Lesen',
+      statusReading: 'Lese',
+      statusFinished: 'Gelesen',
+      searchPlaceholder: 'Suchen…',
+    },
+    fr: {
+      title: 'Ma bibliothèque',
+      subtitle: 'Journal de lecture',
+      formTitleAdd: 'Ajouter un livre',
+      formTitleEdit: 'Modifier un livre',
+      submitAdd: 'Ajouter à l\'étagère',
+      submitEdit: 'Mettre à jour',
+      cancel: 'Annuler',
+      labelTitle: 'Titre',
+      labelAuthor: 'Auteur',
+      labelCover: 'Image de couverture (URL)',
+      labelTags: 'Mots-clés (séparés par des virgules)',
+      labelSeries: 'Nom de la série',
+      labelSeriesOrder: 'Ordre de la série',
+      labelPages: 'Pages',
+      labelStatus: 'Statut',
+      labelColor: 'Couleur (facultatif)',
+      labelRating: 'Évaluation',
+      labelNotes: 'Remarques',
+      shelfEmpty: 'L\'étagère est vide. Ajoutez votre premier livre depuis le formulaire à gauche.',
+      emptyList: 'Pas encore de livres ici.',
+      filterAll: 'Tous',
+      filterToread: 'À lire',
+      filterReading: 'En cours de lecture',
+      filterFinished: 'Terminé',
+      sortLabel: 'Trier par :',
+      sortAZ: 'A-Z',
+      sortZA: 'Z-A',
+      sortNew: 'Le plus récent',
+      sortOld: 'Le plus ancien',
+      sortSeries: 'Ordre de la série',
+      tagCloudLabel: 'Mots-clés :',
+      statsTotal: 'total',
+      statsFinished: 'terminés',
+      statsReading: 'en cours de lecture',
+      statsPages: 'p',
+      detailSeries: 'Série :',
+      detailFinishDate: 'Date de fin :',
+      detailNotes: 'Remarques :',
+      detailRating: 'Évaluation :',
+      detailTags: 'Mots-clés :',
+      seriesCount: 'livres',
+      resetBtn: '🗑️ Réinitialiser',
+      resetConfirm: '⚠️ Tous les livres seront définitivement supprimés.\nÊtes-vous sûr ?',
+      statusToread: 'À lire',
+      statusReading: 'En cours de lecture',
+      statusFinished: 'Terminé',
+      searchPlaceholder: 'Rechercher…',
+    },
+    ru: {
+      title: 'Моя библиотека',
+      subtitle: 'Журнал чтения',
+      formTitleAdd: 'Добавить книгу',
+      formTitleEdit: 'Редактировать книгу',
+      submitAdd: 'Добавить на полку',
+      submitEdit: 'Обновить',
+      cancel: 'Отмена',
+      labelTitle: 'Название',
+      labelAuthor: 'Автор',
+      labelCover: 'Обложка (URL)',
+      labelTags: 'Теги (через запятую)',
+      labelSeries: 'Название серии',
+      labelSeriesOrder: 'Порядок серии',
+      labelPages: 'Страницы',
+      labelStatus: 'Статус',
+      labelColor: 'Цвет (необязательно)',
+      labelRating: 'Оценка',
+      labelNotes: 'Примечания',
+      shelfEmpty: 'Полка пуста. Добавьте свою первую книгу из формы слева.',
+      emptyList: 'Здесь пока нет книг.',
+      filterAll: 'Все',
+      filterToread: 'Читать',
+      filterReading: 'Читаю',
+      filterFinished: 'Прочитано',
+      sortLabel: 'Сортировать по:',
+      sortAZ: 'А-Я',
+      sortZA: 'Я-А',
+      sortNew: 'Новые',
+      sortOld: 'Старые',
+      sortSeries: 'Порядок серии',
+      tagCloudLabel: 'Теги:',
+      statsTotal: 'всего',
+      statsFinished: 'прочитано',
+      statsReading: 'читаю',
+      statsPages: 'стр',
+      detailSeries: 'Серия:',
+      detailFinishDate: 'Дата окончания:',
+      detailNotes: 'Примечания:',
+      detailRating: 'Оценка:',
+      detailTags: 'Теги:',
+      seriesCount: 'книги',
+      resetBtn: '🗑️ Сброс',
+      resetConfirm: '⚠️ Все книги будут безвозвратно удалены.\nВы уверены?',
+      statusToread: 'Читать',
+      statusReading: 'Читаю',
+      statusFinished: 'Прочитано',
+      searchPlaceholder: 'Поиск…',
+    }
+  };
+
+  /* ============================================================
+     UYGULAMA
+     ============================================================ */
+  const STORE_KEY = 'books';
+  let books = [];
+  let filter = 'all';
+  let query = '';
+  let tagFilter = null;
+  let rating = 0;
+  let highlightId = null;
+  let editingId = null;
+  let openDetailId = null;
+  let sortMode = 'az';
+  let currentLang = 'en'; // varsayılan İngilizce
+
+  const spineColors = ['#7A2E2E', '#2F6F62', '#C68A2E', '#2C3E63', '#5B6B3D', '#5B3A5B', '#A6482E', '#3B3B3B'];
+
+  function colorFor(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return spineColors[h % spineColors.length];
+  }
+
+  function widthFor(pages) {
+    const p = Number(pages) || 220;
+    return Math.max(16, Math.min(42, 14 + p / 18));
+  }
+
+  function heightFor(status) {
+    return status === 'toread' ? 90 : 120;
+  }
+
+  function esc(s) {
+    return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function t(key) {
+    return LANG[currentLang]?.[key] || LANG.en[key] || key;
+  }
+
+  // dil uygulama
+  function applyLanguage() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.dataset.i18n;
+      if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const key = el.dataset.i18nPlaceholder;
+      if (key) el.placeholder = t(key);
+    });
+    document.getElementById('langSelect').value = currentLang;
+    // form başlığı özel
+    const formTitle = document.getElementById('formTitle');
+    if (editingId) {
+      formTitle.textContent = t('formTitleEdit');
+    } else {
+      formTitle.textContent = t('formTitleAdd');
+    }
+    // submit butonu
+    document.getElementById('submitBtn').textContent = editingId ? t('submitEdit') : t('submitAdd');
+    // iptal butonu
+    document.getElementById('cancelBtn').textContent = t('cancel');
+    // sıfırla butonu
+    document.getElementById('resetBtn').innerHTML = `🗑️ ${t('resetBtn')}`;
+    // durum seçenekleri
+    document.querySelectorAll('#f-status option').forEach(opt => {
+      const key = opt.dataset.i18n;
+      if (key) opt.textContent = t(key);
+    });
+    // filtreler
+    document.querySelectorAll('#tabs button').forEach(btn => {
+      const key = btn.dataset.i18n;
+      if (key) btn.textContent = t(key);
+    });
+    // sıralama
+    document.querySelectorAll('.sort-row button').forEach(btn => {
+      const key = btn.dataset.i18n;
+      if (key) btn.textContent = t(key);
+    });
+    // etiket cloud label
+    const cloudLabel = document.querySelector('#tagCloud span');
+    if (cloudLabel) cloudLabel.textContent = t('tagCloudLabel');
+    // arama placeholder
+    const search = document.getElementById('search');
+    if (search) search.placeholder = t('searchPlaceholder');
+  }
+
+  async function load() {
+    try {
+      const data = localStorage.getItem(STORE_KEY);
+      books = data ? JSON.parse(data) : [];
+      books.forEach(b => {
+        if (b.tags && Array.isArray(b.tags)) {
+          b.tags = [...new Set(b.tags.map(t => t.toLowerCase().trim()).filter(Boolean))];
+        } else {
+          b.tags = [];
+        }
+        if (!b.cover) b.cover = '';
+        if (!b.color) b.color = '';
+        if (!b.series) b.series = '';
+        if (b.seriesOrder === undefined) b.seriesOrder = null;
+      });
+    } catch (_) { books = []; }
+
+    // dil tercihini yükle (varsa, yoksa İngilizce)
+    const savedLang = localStorage.getItem('appLang');
+    if (savedLang && LANG[savedLang]) {
+      currentLang = savedLang;
+    } else {
+      currentLang = 'en';
+    }
+    document.getElementById('langSelect').value = currentLang;
+    applyLanguage();
+    render();
+  }
+
+  async function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(books)); } catch (_) { /* ignore */ }
+  }
+
+  /* ——— filtreleme ve sıralama ——— */
+  function getFilteredAndSortedItems() {
+    let items = books.slice();
+    if (filter !== 'all') items = items.filter(b => b.status === filter);
+    if (tagFilter) {
+      const tf = tagFilter.toLowerCase();
+      items = items.filter(b => (b.tags || []).some(t => t.toLowerCase() === tf));
+    }
+    if (query.trim()) {
+      const q = query.toLowerCase();
+      items = items.filter(b => {
+        const titleMatch = b.title.toLowerCase().includes(q);
+        const authorMatch = (b.author || '').toLowerCase().includes(q);
+        const tagMatch = (b.tags || []).some(t => t.toLowerCase().includes(q));
+        const seriesMatch = (b.series || '').toLowerCase().includes(q);
+        return titleMatch || authorMatch || tagMatch || seriesMatch;
+      });
+    }
+    const copy = [...items];
+    switch (sortMode) {
+      case 'az': copy.sort((a,b) => a.title.localeCompare(b.title, 'tr')); break;
+      case 'za': copy.sort((a,b) => b.title.localeCompare(a.title, 'tr')); break;
+      case 'new': copy.sort((a,b) => b.createdAt - a.createdAt); break;
+      case 'old': copy.sort((a,b) => a.createdAt - b.createdAt); break;
+      case 'series':
+        copy.sort((a,b) => {
+          const sa = (a.series || '').toLowerCase();
+          const sb = (b.series || '').toLowerCase();
+          if (sa !== sb) return sa.localeCompare(sb, 'tr');
+          const oa = a.seriesOrder || 9999;
+          const ob = b.seriesOrder || 9999;
+          return oa - ob;
+        });
+        break;
+      default: copy.sort((a,b) => b.createdAt - a.createdAt);
+    }
+    return copy;
+  }
+
+  /* ——— render ——— */
+  function render() {
+    renderStats();
+    renderShelf();
+    renderTagCloud();
+    renderList();
+  }
+
+  function renderStats() {
+    const finished = books.filter(b => b.status === 'finished');
+    const reading = books.filter(b => b.status === 'reading').length;
+    const year = new Date().getFullYear();
+    const pagesThisYear = finished
+      .filter(b => b.finishDate && new Date(b.finishDate).getFullYear() === year)
+      .reduce((s, b) => s + (Number(b.pages) || 0), 0);
+
+    document.getElementById('stats').innerHTML = `
+      <div><b>${books.length}</b>${t('statsTotal')}</div>
+      <div><b>${finished.length}</b>${t('statsFinished')}</div>
+      <div><b>${reading}</b>${t('statsReading')}</div>
+      <div><b>${pagesThisYear}</b>${year} ${t('statsPages')}</div>
+    `;
+  }
+
+  function renderShelf() {
+    const shelf = document.getElementById('shelf');
+    const empty = document.getElementById('shelfEmpty');
+    const items = getFilteredAndSortedItems();
+    if (items.length === 0) {
+      shelf.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+    shelf.style.display = 'flex';
+    empty.style.display = 'none';
+    shelf.innerHTML = items.map(b => {
+      let bg = b.color || colorFor(b.title + b.author);
+      if (b.status === 'toread') bg = 'transparent';
+      return `<div class="spine status-${b.status}" data-id="${b.id}"
+        style="width:${widthFor(b.pages)}px; height:${heightFor(b.status)}px; background:${bg};"
+        title="${esc(b.title)}">
+        <span class="spine-label">${esc(b.title)}</span>
+      </div>`;
+    }).join('');
+
+    shelf.querySelectorAll('.spine').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.id;
+        highlightId = id;
+        toggleDetail(id);
+        renderList();
+      });
+    });
+  }
+
+  function statusLabel(s) {
+    const map = {
+      toread: t('statusToread'),
+      reading: t('statusReading'),
+      finished: t('statusFinished')
+    };
+    return map[s] || s;
+  }
+
+  function getAllTags() {
+    const tagSet = new Set();
+    books.forEach(b => (b.tags || []).forEach(t => tagSet.add(t)));
+    return [...tagSet].sort();
+  }
+
+  function renderTagCloud() {
+    const cloud = document.getElementById('tagCloud');
+    const allTags = getAllTags();
+    let html = `<span>${t('tagCloudLabel')}</span>`;
+    if (allTags.length === 0) {
+      html += ' <span style="font-size:11px; color:#5a5648;">(none)</span>';
+    } else {
+      allTags.forEach(t => {
+        const active = (tagFilter && tagFilter.toLowerCase() === t) ? 'active' : '';
+        html += `<button class="tag-pill ${active}" data-tag="${esc(t)}">${esc(t)}</button>`;
+      });
+    }
+    cloud.innerHTML = html;
+    cloud.querySelectorAll('.tag-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.tag;
+        if (tagFilter && tagFilter.toLowerCase() === tag.toLowerCase()) {
+          tagFilter = null;
+        } else {
+          tagFilter = tag;
+        }
+        renderTagCloud();
+        renderList();
+        renderShelf();
+      });
+    });
+  }
+
+  function toggleDetail(id) {
+    if (openDetailId === id) openDetailId = null;
+    else openDetailId = id;
+    highlightId = id;
+  }
+
+  /* ——— liste render (gruplamalı) ——— */
+  function renderList() {
+    const list = document.getElementById('list');
+    const items = getFilteredAndSortedItems();
+    if (items.length === 0) {
+      list.innerHTML = `<div class="empty-list">${t('emptyList')}</div>`;
+      return;
+    }
+
+    const groups = {};
+    items.forEach(b => {
+      const key = (b.series && b.series.trim()) ? b.series.trim() : '__no_series__';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(b);
+    });
+
+    for (const key in groups) {
+      groups[key].sort((a, b) => {
+        const oa = a.seriesOrder || 9999;
+        const ob = b.seriesOrder || 9999;
+        if (oa !== ob) return oa - ob;
+        return a.title.localeCompare(b.title, 'tr');
+      });
+    }
+
+    const sortedKeys = Object.keys(groups).sort((a, b) => {
+      if (a === '__no_series__') return 1;
+      if (b === '__no_series__') return -1;
+      return a.localeCompare(b, 'tr');
+    });
+
+    let html = '';
+    let globalIdx = 0;
+    for (const key of sortedKeys) {
+      const booksInGroup = groups[key];
+      if (key === '__no_series__') {
+        booksInGroup.forEach(b => {
+          globalIdx++;
+          html += renderBookEntry(b, globalIdx);
+        });
+      } else {
+        const count = booksInGroup.length;
+        html += `<div class="series-header" data-series="${esc(key)}">
+          <span>📚 ${esc(key)} <span class="count">(${count} ${t('seriesCount')})</span></span>
+          <span class="toggle-icon">▼</span>
+        </div>`;
+        booksInGroup.forEach(b => {
+          globalIdx++;
+          html += `<div class="book-entry series-child" data-series="${esc(key)}" data-id="${b.id}">${renderBookRow(b, globalIdx)}${renderBookDetail(b)}</div>`;
+        });
+      }
+    }
+
+    list.innerHTML = html;
+
+    // Toggle
+    list.querySelectorAll('.series-header').forEach(header => {
+      header.addEventListener('click', function(e) {
+        if (e.target.closest('button')) return;
+        const seriesName = this.dataset.series;
+        const children = list.querySelectorAll(`.series-child[data-series="${seriesName}"]`);
+        const icon = this.querySelector('.toggle-icon');
+        let anyVisible = false;
+        children.forEach(child => {
+          if (!child.classList.contains('hidden')) anyVisible = true;
+        });
+        if (anyVisible) {
+          children.forEach(child => child.classList.add('hidden'));
+          icon.textContent = '▶';
+        } else {
+          children.forEach(child => child.classList.remove('hidden'));
+          icon.textContent = '▼';
+        }
+      });
+    });
+
+    // Tıklama
+    list.querySelectorAll('.book-row').forEach(row => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        const entry = row.closest('.book-entry');
+        if (!entry) return;
+        const id = entry.dataset.id;
+        if (!id) return;
+        toggleDetail(id);
+        renderList();
+      });
+    });
+
+    list.querySelectorAll('[data-act="edit"]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        const book = books.find(b => b.id === id);
+        if (book) startEditing(book);
+      });
+    });
+
+    list.querySelectorAll('[data-act="del"]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        books = books.filter(b => b.id !== btn.dataset.id);
+        save();
+        render();
+      });
+    });
+  }
+
+  function renderBookRow(b, idx) {
+    const isHighlight = b.id === highlightId ? 'highlight' : '';
+    const coverSrc = b.cover ? esc(b.cover) : '';
+    return `
+      <div class="book-row ${isHighlight}">
+        <span class="book-index">${idx}</span>
+        <img class="book-cover-thumb" src="${coverSrc}" alt="${esc(b.title)}" onerror="this.style.display='none'">
+        <div class="book-info">
+          <div class="book-title">${esc(b.title)}</div>
+          ${b.author ? `<div class="book-author">${esc(b.author)}</div>` : ''}
+          ${(b.tags && b.tags.length) ? `<div class="book-tags">${b.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
+        </div>
+        <span class="book-badge badge ${b.status}">${statusLabel(b.status)}</span>
+        <span class="stars-mini">${b.status === 'finished' && b.rating ? '★'.repeat(b.rating) + '☆'.repeat(5 - b.rating) : ''}</span>
+        <span class="pages-mini">${b.pages ? b.pages + ' ' + t('statsPages') : ''}</span>
+        <div class="row-actions">
+          <button class="edit-btn" data-act="edit" data-id="${b.id}" title="${t('formTitleEdit')}">✎</button>
+          <button data-act="del" data-id="${b.id}" title="${t('cancel')}">✕</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBookDetail(b) {
+    const detailOpen = b.id === openDetailId ? 'open' : '';
+    const coverSrc = b.cover ? esc(b.cover) : '';
+    return `
+      <div class="book-detail ${detailOpen}">
+        ${coverSrc ? `<img class="detail-cover" src="${coverSrc}" alt="${esc(b.title)}" onerror="this.style.display='none'">` : ''}
+        <div class="detail-info">
+          ${b.notes ? `<div class="detail-line"><span class="detail-label">${t('detailNotes')}</span><span class="detail-value">${esc(b.notes)}</span></div>` : ''}
+          ${b.status === 'finished' && b.rating ? `<div class="detail-line"><span class="detail-label">${t('detailRating')}</span><span class="detail-value">${'★'.repeat(b.rating)}</span></div>` : ''}
+          ${(b.tags && b.tags.length) ? `<div class="detail-line"><span class="detail-label">${t('detailTags')}</span><span class="detail-value detail-tags">${b.tags.map(t => `<span class="tag">${esc(t)}</span>`).join(' ')}</span></div>` : ''}
+          ${b.series ? `<div class="detail-line"><span class="detail-label">${t('detailSeries')}</span><span class="detail-value">${esc(b.series)}${b.seriesOrder ? ' #'+b.seriesOrder : ''}</span></div>` : ''}
+          ${b.finishDate ? `<div class="detail-line"><span class="detail-label">${t('detailFinishDate')}</span><span class="detail-value">${new Date(b.finishDate).toLocaleDateString('tr-TR')}</span></div>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBookEntry(b, idx) {
+    return `<div class="book-entry" data-id="${b.id}">${renderBookRow(b, idx)}${renderBookDetail(b)}</div>`;
+  }
+
+  /* ——— düzenleme ——— */
+  function startEditing(book) {
+    editingId = book.id;
+    document.getElementById('formTitle').textContent = t('formTitleEdit');
+    document.getElementById('submitBtn').textContent = t('submitEdit');
+    document.getElementById('cancelBtn').style.display = 'block';
+    document.getElementById('cancelBtn').textContent = t('cancel');
+
+    document.getElementById('f-title').value = book.title;
+    document.getElementById('f-author').value = book.author || '';
+    document.getElementById('f-cover').value = book.cover || '';
+    document.getElementById('f-tags').value = (book.tags || []).join(', ');
+    document.getElementById('f-series').value = book.series || '';
+    document.getElementById('f-series-order').value = book.seriesOrder || '';
+    document.getElementById('f-pages').value = book.pages || '';
+    document.getElementById('f-status').value = book.status;
+    document.getElementById('f-notes').value = book.notes || '';
+    document.getElementById('f-color').value = book.color || '#4a6a5a';
+    rating = book.rating || 0;
+    document.querySelectorAll('#starInput button').forEach(b => {
+      b.classList.toggle('on', Number(b.dataset.v) <= rating);
+    });
+    document.getElementById('ratingWrap').style.display = (book.status === 'finished') ? 'block' : 'none';
+  }
+
+  function cancelEditing() {
+    editingId = null;
+    document.getElementById('formTitle').textContent = t('formTitleAdd');
+    document.getElementById('submitBtn').textContent = t('submitAdd');
+    document.getElementById('cancelBtn').style.display = 'none';
+    document.getElementById('bookForm').reset();
+    document.getElementById('f-color').value = '#4a6a5a';
+    rating = 0;
+    document.querySelectorAll('#starInput button').forEach(b => b.classList.remove('on'));
+    document.getElementById('ratingWrap').style.display = 'none';
+  }
+
+  /* ——— form işlemleri ——— */
+  document.getElementById('bookForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = document.getElementById('f-title').value.trim();
+    if (!title) return;
+    const status = document.getElementById('f-status').value;
+    const tagsRaw = document.getElementById('f-tags').value.trim();
+    let tags = tagsRaw ? tagsRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : [];
+    tags = [...new Set(tags)];
+    const color = document.getElementById('f-color').value.trim() || '';
+
+    const bookData = {
+      title,
+      author: document.getElementById('f-author').value.trim(),
+      cover: document.getElementById('f-cover').value.trim(),
+      pages: document.getElementById('f-pages').value,
+      status,
+      rating: status === 'finished' ? rating : 0,
+      notes: document.getElementById('f-notes').value.trim(),
+      finishDate: status === 'finished' ? new Date().toISOString() : null,
+      tags,
+      color,
+      series: document.getElementById('f-series').value.trim(),
+      seriesOrder: document.getElementById('f-series-order').value ? Number(document.getElementById('f-series-order').value) : null,
+    };
+
+    if (editingId) {
+      const index = books.findIndex(b => b.id === editingId);
+      if (index !== -1) {
+        books[index] = { ...books[index], ...bookData };
+        await save();
+        render();
+        cancelEditing();
+      }
+    } else {
+      const book = { id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), ...bookData, createdAt: Date.now() };
+      books.push(book);
+      await save();
+      render();
+      document.getElementById('bookForm').reset();
+      document.getElementById('f-color').value = '#4a6a5a';
+      rating = 0;
+      document.querySelectorAll('#starInput button').forEach(b => b.classList.remove('on'));
+      document.getElementById('ratingWrap').style.display = 'none';
+    }
+  });
+
+  document.getElementById('cancelBtn').addEventListener('click', cancelEditing);
+
+  document.getElementById('f-status').addEventListener('change', (e) => {
+    document.getElementById('ratingWrap').style.display = e.target.value === 'finished' ? 'block' : 'none';
+  });
+
+  document.getElementById('starInput').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    rating = Number(btn.dataset.v);
+    document.querySelectorAll('#starInput button').forEach(b => {
+      b.classList.toggle('on', Number(b.dataset.v) <= rating);
+    });
+  });
+
+  /* ——— filtre / sıralama ——— */
+  document.getElementById('tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    filter = btn.dataset.f;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b === btn));
+    renderList();
+    renderShelf();
+  });
+
+  document.querySelectorAll('.sort-row button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sortMode = btn.dataset.sort;
+      document.querySelectorAll('.sort-row button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderList();
+      renderShelf();
+    });
+  });
+
+  document.getElementById('search').addEventListener('input', (e) => {
+    query = e.target.value;
+    renderList();
+    renderShelf();
+  });
+
+  /* ——— raf kaydırma (drag) ——— */
+  (function initShelfDrag() {
+    const shelf = document.getElementById('shelf');
+    if (!shelf) return;
+    let isDown = false, startX = 0, scrollLeft = 0;
+    shelf.addEventListener('mousedown', (e) => {
+      isDown = true;
+      shelf.classList.add('dragging');
+      startX = e.pageX - shelf.offsetLeft;
+      scrollLeft = shelf.scrollLeft;
+      e.preventDefault();
+    });
+    shelf.addEventListener('mouseleave', () => { isDown = false; shelf.classList.remove('dragging'); });
+    shelf.addEventListener('mouseup', () => { isDown = false; shelf.classList.remove('dragging'); });
+    shelf.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      e.preventDefault();
+      const x = e.pageX - shelf.offsetLeft;
+      const walk = (x - startX) * 1.2;
+      shelf.scrollLeft = scrollLeft - walk;
+    });
+    let touchStartX = 0, touchScrollLeft = 0;
+    shelf.addEventListener('touchstart', (e) => {
+      const touch = e.touches[0];
+      touchStartX = touch.pageX - shelf.offsetLeft;
+      touchScrollLeft = shelf.scrollLeft;
+    }, { passive: true });
+    shelf.addEventListener('touchmove', (e) => {
+      if (!touchStartX) return;
+      const touch = e.touches[0];
+      const x = touch.pageX - shelf.offsetLeft;
+      const walk = (x - touchStartX) * 1.2;
+      shelf.scrollLeft = touchScrollLeft - walk;
+    }, { passive: true });
+    shelf.addEventListener('touchend', () => { touchStartX = 0; }, { passive: true });
+  })();
+
+  /* ——— SIFIRLA BUTONU ——— */
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (confirm(t('resetConfirm'))) {
+      books = [];
+      save();
+      filter = 'all';
+      tagFilter = null;
+      query = '';
+      document.getElementById('search').value = '';
+      document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+      document.querySelector('#tabs button[data-f="all"]').classList.add('active');
+      document.querySelectorAll('.sort-row button').forEach(b => b.classList.remove('active'));
+      document.querySelector('.sort-row button[data-sort="az"]').classList.add('active');
+      sortMode = 'az';
+      render();
+    }
+  });
+
+  /* ——— DİL DEĞİŞTİRİCİ ——— */
+  document.getElementById('langSelect').addEventListener('change', (e) => {
+    const newLang = e.target.value;
+    if (LANG[newLang]) {
+      currentLang = newLang;
+      localStorage.setItem('appLang', newLang);
+      applyLanguage();
+      render();
+    }
+  });
+
+  /* ——— başlat ——— */
+  load();
+</script>
+</body>
+</html>
